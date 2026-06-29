@@ -6,6 +6,23 @@ export CDK_VERSION=2.120.0
 export PACKER_VERSION=1.10.0
 export TASKCAT_VERSION=0.9.41
 
+# Resolve architecture-specific download names for tool binaries.
+ARCH="${TARGETARCH:-$(uname -m)}"
+case "$ARCH" in
+    amd64|x86_64)
+        AWS_CLI_ARCH="x86_64"
+        PACKER_ARCH="amd64"
+        ;;
+    arm64|aarch64)
+        AWS_CLI_ARCH="aarch64"
+        PACKER_ARCH="arm64"
+        ;;
+    *)
+        echo "Unsupported architecture: $ARCH"
+        exit 1
+        ;;
+esac
+
 # system upgrades and tools
 export DEBIAN_FRONTEND=noninteractive
 apt-get -y -q update && apt-get -y -q upgrade
@@ -21,7 +38,7 @@ apt-get -y -q install \
 
 # aws cli
 cd /tmp
-curl --silent --show-error https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o awscliv2.zip
+curl --silent --show-error "https://awscli.amazonaws.com/awscli-exe-linux-${AWS_CLI_ARCH}.zip" -o awscliv2.zip
 unzip -q awscliv2.zip
 ./aws/install
 cd -
@@ -47,7 +64,7 @@ apt-get -y -q install nodejs
 npm install -g aws-cdk@$CDK_VERSION
 
 # packer
-wget -q -O /tmp/packer.zip https://releases.hashicorp.com/packer/$PACKER_VERSION/packer_${PACKER_VERSION}_linux_amd64.zip
+wget -q -O /tmp/packer.zip "https://releases.hashicorp.com/packer/$PACKER_VERSION/packer_${PACKER_VERSION}_linux_${PACKER_ARCH}.zip"
 unzip /tmp/packer.zip -d /usr/local/bin/
 rm /tmp/packer.zip
 packer plugins install github.com/hashicorp/amazon v1.2.9
